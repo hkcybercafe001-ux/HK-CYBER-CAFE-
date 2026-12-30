@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Print Cafe — PDF Upload</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="wrap">
+<header><div class="logo">P</div><div><h1>Print Cafe</h1><p>PDF भेजें, प्रिंट दुकान से लें</p></div><a class="adminlink" href="/admin.html">Admin</a></header>
+<section class="panel"><span class="eyebrow">CUSTOMER UPLOAD</span><h2>अपना PDF प्रिंट के लिए भेजें</h2><p class="muted">PDF अपलोड करें और प्रिंट की जानकारी भरें। भुगतान दुकान पर या ऑनलाइन तय किया जा सकता है।</p>
+<form id="orderForm">
+<label>आपका नाम<input name="customer" required placeholder="पूरा नाम"></label>
+<label>मोबाइल नंबर<input name="phone" required inputmode="tel" placeholder="10 अंकों का मोबाइल नंबर"></label>
+<label>PDF फाइल<input name="pdf" type="file" accept="application/pdf,.pdf" required></label>
+<div class="grid">
+<label>प्रिंट का रंग<select name="color"><option value="bw">Black & White</option><option value="color">Colour</option></select></label>
+<label>प्रिंट साइड<select name="sides"><option value="single">Single Side</option><option value="double">Both Side</option></select></label>
+<label>कॉपी<input name="copies" type="number" min="1" max="100" value="1"></label>
+<label>पेमेंट<select name="payment"><option value="shop">दुकान पर Cash / UPI</option><option value="online">Online Payment (दुकान से पुष्टि)</option></select></label>
+</div>
+<button type="submit" id="submit">PDF भेजें</button><p id="message" role="status"></p>
+</form></section><footer>आपकी फाइल केवल प्रिंट ऑर्डर के लिए अपलोड होती है। संवेदनशील दस्तावेज़ भेजने से बचें।</footer>
+</main><script src="customer.js"></script></body></html>
