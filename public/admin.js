@@ -1,10 +1,17 @@
 
 let pin = "";
 let ordersCache = [];
+
 const $ = s => document.querySelector(s);
 
 $("#loginBtn").onclick = async () => {
-  pin = $("#pin").value;
+  pin = $("#pin").value.trim();
+
+  if (!pin) {
+    $("#err").textContent = "Admin PIN डालें।";
+    return;
+  }
+
   await load();
 };
 
@@ -12,13 +19,17 @@ $("#refresh").onclick = load;
 
 async function load() {
   $("#err").textContent = "";
+
   try {
     const r = await fetch("/api/orders", {
-      headers: { "x-admin-pin": pin }
+      headers: {
+        "x-admin-pin": pin
+      }
     });
 
     const data = await r.json();
-    if (!r.ok) throw new Error(data.error);
+
+    if (!r.ok) throw new Error(data.error || "Orders लोड नहीं हुए");
 
     ordersCache = data;
 
@@ -34,22 +45,70 @@ async function load() {
     $("#orders").innerHTML = data.length
       ? data.map(o => `
         <article class="order">
+
           <div class="orderhead">
             <strong>${esc(o.customer)}</strong>
             <span class="tag">${esc(o.status)}</span>
           </div>
-          <p>${esc(o.phone)} · Order #${esc(o.id)}</p>
-          <p>${o.color === "color" ? "Colour" : "B&W"} · ${o.sides === "double" ? "Both Side" : "Single Side"} · ${o.copies} copy/copies</p>
-          <p>Payment: ${o.payment === "online" ? "Online (verify)" : "At shop"}</p>
+
+          <p>
+            ${esc(o.phone)} · Order #${esc(o.id)}
+          </p>
+
+          <p>
+            ${o.color === "color" ? "Colour" : "B&W"}
+            ·
+            ${o.sides === "double" ? "Both Side" : "Single Side"}
+            ·
+            ${Number(o.copies) || 1} Copy/Copies
+          </p>
+
+          <p>
+            PDF Pages: ${Number(o.pages) || 0}
+          </p>
+
+          <p>
+            <strong>
+              Total Price: ₹${Number(o.totalPrice || 0).toFixed(2)}
+            </strong>
+          </p>
+
+          <p>
+            Payment:
+            ${o.payment === "online" ? "Online (verify)" : "At shop"}
+          </p>
+
           ${o.fileUrl
-            ? `<a href="${esc(o.fileUrl)}" target="_blank" rel="noopener">${esc(o.originalFile)}</a>`
+            ? `<a href="${esc(o.fileUrl)}" target="_blank" rel="noopener">${esc(o.originalFile || "Open PDF")}</a>`
             : `<p>PDF link उपलब्ध नहीं है</p>`}
+
           <div class="actions">
-            <button class="secondary" onclick="updateOrderStatus('${esc(o.id)}','Printing')">Printing</button>
-            <button onclick="updateOrderStatus('${esc(o.id)}','Completed')">Completed</button>
-            <button class="light" onclick="updateOrderStatus('${esc(o.id)}','Pending')">Pending</button>
-            <button class="secondary" onclick="sendWhatsApp('${esc(o.id)}')">WhatsApp</button>
+
+            <button
+              class="secondary"
+              onclick="updateOrderStatus('${esc(o.id)}','Printing')">
+              Printing
+            </button>
+
+            <button
+              onclick="updateOrderStatus('${esc(o.id)}','Completed')">
+              Completed
+            </button>
+
+            <button
+              class="light"
+              onclick="updateOrderStatus('${esc(o.id)}','Pending')">
+              Pending
+            </button>
+
+            <button
+              class="secondary"
+              onclick="sendWhatsApp('${esc(o.id)}')">
+              WhatsApp
+            </button>
+
           </div>
+
         </article>
       `).join("")
       : "<p class='muted'>अभी कोई ऑर्डर नहीं आया है।</p>";
@@ -59,16 +118,22 @@ async function load() {
   }
 }
 
+// ORDER STATUS UPDATE
 window.updateOrderStatus = async (id, newStatus) => {
   try {
-    const r = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        "x-admin-pin": pin
-      },
-      body: JSON.stringify({ status: newStatus })
-    });
+    const r = await fetch(
+      `/api/orders/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-pin": pin
+        },
+        body: JSON.stringify({
+          status: newStatus
+        })
+      }
+    );
 
     if (!r.ok) {
       const data = await r.json();
@@ -76,13 +141,19 @@ window.updateOrderStatus = async (id, newStatus) => {
     }
 
     await load();
+
   } catch (e) {
     alert(e.message);
   }
 };
 
+// WHATSAPP MESSAGE
 window.sendWhatsApp = (id) => {
-  const order = ordersCache.find(o => String(o.id) === String(id));
+
+  const order = ordersCache.find(
+    o => String(o.id) === String(id)
+  );
+
   if (!order) {
     alert("Order नहीं मिला। Refresh करें।");
     return;
@@ -90,8 +161,13 @@ window.sendWhatsApp = (id) => {
 
   let phone = String(order.phone || "").replace(/\D/g, "");
 
-  if (phone.startsWith("0")) phone = phone.slice(1);
-  if (phone.length === 10) phone = "91" + phone;
+  if (phone.startsWith("0")) {
+    phone = phone.slice(1);
+  }
+
+  if (phone.length === 10) {
+    phone = "91" + phone;
+  }
 
   if (phone.length !== 12 || !phone.startsWith("91")) {
     alert("ग्राहक का सही 10 अंकों का भारतीय मोबाइल नंबर उपलब्ध नहीं है।");
@@ -100,18 +176,26 @@ window.sendWhatsApp = (id) => {
 
   const message =
     `नमस्ते ${order.customer},\n\n` +
-    `HK CYBER CAFE में आपका ऑर्डर प्राप्त हुआ है।\n` +
+    `HK CYBER CAFE में आपका ऑर्डर प्राप्त हुआ है।\n\n` +
     `Order ID: ${order.id}\n` +
     `Status: ${order.status}\n` +
     `Print: ${order.color === "color" ? "Colour" : "B&W"}\n` +
     `Sides: ${order.sides === "double" ? "Both Side" : "Single Side"}\n` +
-    `Copies: ${order.copies}\n\n` +
+    `Copies: ${order.copies}\n` +
+    `PDF Pages: ${order.pages || 0}\n` +
+    `Total Price: ₹${Number(order.totalPrice || 0).toFixed(2)}\n\n` +
     `धन्यवाद!\nHK CYBER CAFE`;
 
-  const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+  const url =
+    "https://wa.me/" +
+    phone +
+    "?text=" +
+    encodeURIComponent(message);
+
   window.open(url, "_blank");
 };
 
+// HTML SECURITY
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({
     "&": "&amp;",
