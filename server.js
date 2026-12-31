@@ -87,6 +87,36 @@ async function createSignedPdfUrl(storagePath) {
     : `${SUPABASE_URL}/storage/v1${signedPath.startsWith("/") ? "" : "/"}${signedPath}`;
 }
 
+// कीमत की गणना
+function calculatePrice(pages, color, sides, copies) {
+  let rate = 0;
+  let quantity = 0;
+
+  if (sides === "double") {
+    quantity = Math.ceil(pages / 2) * copies;
+
+    if (color === "color") {
+      rate = 30;
+    } else {
+      rate = 15;
+    }
+  } else {
+    quantity = pages * copies;
+
+    if (color === "color") {
+      rate = 20;
+    } else {
+      rate = 10;
+    }
+  }
+
+  return {
+    rate,
+    quantity,
+    totalPrice: rate * quantity
+  };
+}
+
 function toDatabase(order) {
   return {
     id: order.id,
@@ -97,6 +127,8 @@ function toDatabase(order) {
     color: order.color,
     sides: order.sides,
     copies: order.copies,
+    pages: order.pages || 0,
+    total_price: order.totalPrice || 0,
     payment: order.payment,
     status: order.status,
     created_at: order.createdAt
@@ -113,6 +145,8 @@ function fromDatabase(order) {
     color: order.color,
     sides: order.sides,
     copies: order.copies,
+    pages: order.pages || 0,
+    totalPrice: Number(order.total_price || 0),
     payment: order.payment,
     status: order.status,
     createdAt: order.created_at
@@ -138,7 +172,7 @@ async function getOrders() {
   return response.json();
 }
 
-// ग्राहक का ऑर्डर सिर्फ मोबाइल नंबर से ट्रैक करना
+// मोबाइल नंबर से ऑर्डर ट्रैक करना
 app.post("/api/orders/track", async (req, res) => {
   try {
     const cleanPhone = String(req.body.phone || "").replace(/\D/g, "");
@@ -149,9 +183,8 @@ app.post("/api/orders/track", async (req, res) => {
       });
     }
 
-    // मोबाइल नंबर से ऑर्डर खोजें
     const response = await supabaseRequest(
-      "/rest/v1/orders?select=id,customer,phone,color,sides,copies,payment,status,created_at&order=created_at.desc"
+      "/rest/v1/orders?select=id,customer,phone,color,sides,copies,pages,total_price,payment,status,created_at&order=created_at.desc"
     );
 
     const allRows = await response.json();
@@ -166,7 +199,6 @@ app.post("/api/orders/track", async (req, res) => {
       });
     }
 
-    // सबसे नया ऑर्डर दिखाएँ
     const order = rows[0];
 
     res.json({
@@ -177,6 +209,8 @@ app.post("/api/orders/track", async (req, res) => {
         color: order.color,
         sides: order.sides,
         copies: order.copies,
+        pages: order.pages || 0,
+        totalPrice: Number(order.total_price || 0),
         payment: order.payment,
         status: order.status,
         createdAt: order.created_at
@@ -208,7 +242,7 @@ async function updateOrderStatus(id, status) {
   return updated.length > 0;
 }
 
-// पुराने orders.json को Database में एक बार सुरक्षित migrate करें
+// पुराने orders.json को Database में migrate करना
 async function migrateOldOrders() {
   const migratedFile = `${DB}.migrated`;
 
@@ -262,7 +296,7 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
       return res.status(400).json({ error: "PDF चुनें" });
     }
 
-    const { customer, phone, color, sides, copies, payment } = req.body;
+    const { customer, phone, color, sides, copies, payment, pages } = req.body;
 
     if (!customer || !phone || !/^[0-9+\-\s]{8,15}$/.test(phone)) {
       return res.status(400).json({
@@ -270,7 +304,30 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
       });
     }
 
+    const selectedColor = color === "color" ? "color" : "bw";
+    const selectedSides = sides === "double" ? "double" : "single";
+    const selectedCopies = Math.max(1, Math.min(100, Number(copies) || 1));
+    const pageCount = Number(pages);
+
+    if (
+      !Number.isInteger(pageCount) ||
+      pageCount < 1 ||
+      pageCount > 10000
+    ) {
+      return res.status(400).json({
+        error: "PDF के पेज की सही संख्या नहीं मिली। PDF दोबारा चुनें।"
+      });
+    }
+
+    const price = calculatePrice(
+      pageCount,
+      selectedColor,
+      selectedSides,
+      selectedCopies
+    );
+
     const id = crypto.randomBytes(4).toString("hex").toUpperCase();
+
     const storagePath =
       `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.pdf`;
 
@@ -282,17 +339,24 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
       phone: phone.trim(),
       file: storagePath,
       originalFile: path.basename(req.file.originalname),
-      color: color || "bw",
-      sides: sides || "single",
-      copies: Math.max(1, Math.min(100, Number(copies) || 1)),
-      payment: payment || "shop",
+      color: selectedColor,
+      sides: selectedSides,
+      copies: selectedCopies,
+      pages: pageCount,
+      totalPrice: price.totalPrice,
+      payment: payment === "online" ? "online" : "shop",
       status: "Pending",
       createdAt: new Date().toISOString()
     };
 
     await saveOrder(order);
 
-    res.json({ ok: true, id });
+    res.json({
+      ok: true,
+      id,
+      pages: pageCount,
+      totalPrice: price.totalPrice
+    });
 
   } catch (error) {
     console.error("Order upload error:", error.message);
@@ -360,9 +424,11 @@ app.patch("/api/orders/:id", admin, async (req, res) => {
 app.get("/api/qr", async (_, res) => {
   try {
     const url = `${BASE_URL}/`;
+
     res.type("png").send(
       await QRCode.toBuffer(url, { width: 600, margin: 2 })
     );
+
   } catch (error) {
     console.error("QR error:", error.message);
     res.status(500).json({ error: "QR code नहीं बन पाया" });
@@ -372,6 +438,7 @@ app.get("/api/qr", async (_, res) => {
 // Error handling
 app.use((err, req, res, next) => {
   console.error("Request error:", err.message);
+
   res.status(400).json({
     error: err.message || "Upload failed"
   });
