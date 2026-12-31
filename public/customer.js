@@ -1,11 +1,11 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  // PDF PAGE COUNTER AND PRICE CALCULATOR
   const form = document.querySelector("#orderForm");
 
   let pdfPages = 0;
   let pdfLoading = false;
+  let selectedIsPdf = false;
 
   if (form) {
     const pdfInput = form.querySelector('input[name="pdf"]');
@@ -15,23 +15,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const submitButton = document.querySelector("#submit");
     const message = document.querySelector("#message");
 
-    // Calculator display अपने आप बनाना
-    const priceBox = document.createElement("div");
-    priceBox.style.cssText =
-      "padding:14px;margin:12px 0;background:#f0f7ff;border:1px solid #b8d8ff;border-radius:10px;";
-
-    priceBox.innerHTML = `
-      <strong>आपके प्रिंट का अनुमानित बिल</strong>
-      <p id="pdfPageInfo">PDF चुनें</p>
-      <p id="priceInfo">कुल कीमत: ₹0</p>
-    `;
-
-    if (pdfInput) {
-      pdfInput.closest("label").insertAdjacentElement(
-        "afterend",
-        priceBox
-      );
-    }
+    const pageInfo = document.querySelector("#pdfPageInfo");
+    const priceInfo = document.querySelector("#priceInfo");
 
     function calculatePrice() {
       const color = colorInput.value;
@@ -52,18 +37,12 @@ document.addEventListener("DOMContentLoaded", () => {
         rate = color === "color" ? 20 : 10;
       }
 
-      return {
-        quantity,
-        total: quantity * rate
-      };
+      return quantity * rate;
     }
 
     function updatePrice() {
-      const pageInfo = document.querySelector("#pdfPageInfo");
-      const priceInfo = document.querySelector("#priceInfo");
-
       if (!pdfPages) {
-        pageInfo.textContent = "PDF चुनें";
+        pageInfo.textContent = "PDF या फोटो चुनें";
         priceInfo.textContent = "कुल कीमत: ₹0";
         return;
       }
@@ -71,30 +50,49 @@ document.addEventListener("DOMContentLoaded", () => {
       const price = calculatePrice();
 
       pageInfo.textContent =
-        `PDF पेज: ${pdfPages} | कॉपी: ${copiesInput.value}`;
+        `${selectedIsPdf ? "PDF पेज" : "फोटो"}: ${pdfPages} | कॉपी: ${copiesInput.value}`;
 
-      priceInfo.textContent =
-        `कुल कीमत: ₹${price.total}`;
+      priceInfo.textContent = `कुल कीमत: ₹${price}`;
     }
 
-    // PDF चुनने पर पेज गिनना
     if (pdfInput) {
       pdfInput.addEventListener("change", async () => {
         const file = pdfInput.files[0];
 
         pdfPages = 0;
+        selectedIsPdf = false;
         updatePrice();
         message.textContent = "";
 
         if (!file) return;
 
-        if (
-          file.type !== "application/pdf" &&
-          !file.name.toLowerCase().endsWith(".pdf")
-        ) {
+        if (file.size > 20 * 1024 * 1024) {
           message.className = "error";
-          message.textContent = "कृपया PDF फाइल चुनें।";
+          message.textContent = "फाइल 20 MB से छोटी होनी चाहिए।";
           pdfInput.value = "";
+          return;
+        }
+
+        const extension = file.name.split(".").pop().toLowerCase();
+
+        const isPdf =
+          file.type === "application/pdf" || extension === "pdf";
+
+        const isImage =
+          ["image/jpeg", "image/png"].includes(file.type) ||
+          ["jpg", "jpeg", "png"].includes(extension);
+
+        if (!isPdf && !isImage) {
+          message.className = "error";
+          message.textContent = "केवल PDF, JPG, JPEG या PNG चुनें।";
+          pdfInput.value = "";
+          return;
+        }
+
+        if (isImage) {
+          pdfPages = 1;
+          selectedIsPdf = false;
+          updatePrice();
           return;
         }
 
@@ -102,14 +100,15 @@ document.addEventListener("DOMContentLoaded", () => {
           message.className = "error";
           message.textContent =
             "PDF Calculator लोड नहीं हुआ। पेज Refresh करें।";
+          pdfInput.value = "";
           return;
         }
 
+        selectedIsPdf = true;
         pdfLoading = true;
         submitButton.disabled = true;
 
-        document.querySelector("#pdfPageInfo").textContent =
-          "PDF के पेज गिने जा रहे हैं...";
+        pageInfo.textContent = "PDF के पेज गिने जा रहे हैं...";
 
         try {
           const buffer = await file.arrayBuffer();
@@ -119,7 +118,6 @@ document.addEventListener("DOMContentLoaded", () => {
           }).promise;
 
           pdfPages = pdf.numPages;
-
           updatePrice();
 
         } catch (error) {
@@ -140,7 +138,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // विकल्प बदलने पर कीमत बदलना
     [colorInput, sidesInput, copiesInput].forEach(input => {
       if (input) {
         input.addEventListener("change", updatePrice);
@@ -148,18 +145,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // PDF UPLOAD
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
       if (pdfLoading) {
-        message.textContent = "कृपया PDF पेज गिनने तक इंतजार करें।";
+        message.textContent = "कृपया इंतजार करें...";
         return;
       }
 
       if (!pdfPages) {
         message.className = "error";
-        message.textContent = "पहले सही PDF फाइल चुनें।";
+        message.textContent = "पहले PDF या फोटो चुनें।";
         return;
       }
 
@@ -169,8 +165,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       try {
         const formData = new FormData(form);
-
-        // पेज की संख्या server को भेजना
         formData.append("pages", String(pdfPages));
 
         const response = await fetch("/api/orders", {
@@ -186,10 +180,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         message.className = "success";
         message.textContent =
-          `ऑर्डर भेज दिया गया! Order ID: ${data.id} | पेज: ${data.pages} | कुल कीमत: ₹${data.totalPrice}`;
+          `ऑर्डर भेज दिया गया! Order ID: ${data.id} | पेज/फोटो: ${data.pages} | कुल कीमत: ₹${data.totalPrice}`;
 
         form.reset();
         pdfPages = 0;
+        selectedIsPdf = false;
         updatePrice();
 
       } catch (err) {
@@ -198,7 +193,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       } finally {
         submitButton.disabled = false;
-        submitButton.textContent = "PDF भेजें";
+        submitButton.textContent = "फाइल भेजें";
       }
     });
   }
@@ -266,8 +261,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelector("#resultStatus").textContent =
           statuses[order.status] || order.status;
 
-        // Tracking में कीमत और पेज दिखाना
-        let priceDetails = document.querySelector("#resultPriceDetails");
+        let priceDetails =
+          document.querySelector("#resultPriceDetails");
 
         if (!priceDetails) {
           priceDetails = document.createElement("div");
@@ -278,7 +273,8 @@ document.addEventListener("DOMContentLoaded", () => {
         priceDetails.innerHTML = "";
 
         const pageLine = document.createElement("p");
-        pageLine.textContent = `PDF पेज: ${order.pages || 0}`;
+        pageLine.textContent =
+          `पेज / फोटो: ${order.pages || 0}`;
 
         const totalLine = document.createElement("p");
         totalLine.textContent =
