@@ -1,103 +1,119 @@
 
-const form = document.querySelector("#orderForm");
+document.addEventListener("DOMContentLoaded", () => {
 
-form.addEventListener("submit", async e => {
-  e.preventDefault();
+  // PDF UPLOAD
+  const form = document.querySelector("#orderForm");
 
-  const button = document.querySelector("#submit");
-  const msg = document.querySelector("#message");
+  if (form) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
 
-  button.disabled = true;
-  button.textContent = "अपलोड हो रहा है…";
-  msg.textContent = "";
+      const button = document.querySelector("#submit");
+      const msg = document.querySelector("#message");
 
-  try {
-    const response = await fetch("/api/orders", {
-      method: "POST",
-      body: new FormData(form)
+      button.disabled = true;
+      button.textContent = "अपलोड हो रहा है…";
+      msg.textContent = "";
+
+      try {
+        const response = await fetch("/api/orders", {
+          method: "POST",
+          body: new FormData(form)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "अपलोड नहीं हुआ");
+        }
+
+        msg.className = "success";
+        msg.textContent =
+          `ऑर्डर भेज दिया गया! आपका Order ID: ${data.id}`;
+
+        form.reset();
+
+      } catch (err) {
+        msg.className = "error";
+        msg.textContent = err.message;
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "PDF भेजें";
+      }
     });
-
-    const data = await response.json();
-
-    if (!response.ok) throw new Error(data.error || "अपलोड नहीं हुआ");
-
-    msg.className = "success";
-    msg.textContent = `ऑर्डर भेज दिया गया! आपका Order ID: ${data.id}`;
-    form.reset();
-
-  } catch (err) {
-    msg.className = "error";
-    msg.textContent = err.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "PDF भेजें";
   }
-});
 
+  // ORDER TRACKING
+  const trackForm = document.querySelector("#trackForm");
 
-// ORDER TRACKING
+  if (trackForm) {
+    trackForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
 
-const trackForm = document.querySelector("#trackForm");
+      const button = document.querySelector("#trackButton");
+      const msg = document.querySelector("#trackMessage");
+      const result = document.querySelector("#trackResult");
 
-trackForm.addEventListener("submit", async e => {
-  e.preventDefault();
+      button.disabled = true;
+      button.textContent = "चेक हो रहा है…";
+      msg.className = "";
+      msg.textContent = "";
+      result.hidden = true;
 
-  const button = document.querySelector("#trackButton");
-  const msg = document.querySelector("#trackMessage");
-  const result = document.querySelector("#trackResult");
+      try {
+        const id = trackForm.querySelector('[name="id"]').value.trim().toUpperCase();
+        const phone = trackForm.querySelector('[name="phone"]').value.trim();
 
-  button.disabled = true;
-  button.textContent = "चेक हो रहा है…";
-  msg.className = "";
-  msg.textContent = "";
-  result.hidden = true;
+        const response = await fetch("/api/orders/track", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ id, phone })
+        });
 
-  try {
-    const id = trackForm.querySelector('[name="id"]').value.trim().toUpperCase();
-    const phone = trackForm.querySelector('[name="phone"]').value.trim();
+        const data = await response.json();
 
-    const response = await fetch("/api/orders/track", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ id, phone })
+        if (!response.ok) {
+          throw new Error(data.error || "ऑर्डर नहीं मिला");
+        }
+
+        const order = data.order;
+
+        document.querySelector("#resultId").textContent = order.id;
+        document.querySelector("#resultCustomer").textContent = order.customer;
+        document.querySelector("#resultDate").textContent =
+          new Date(order.createdAt).toLocaleString("hi-IN");
+
+        document.querySelector("#resultColor").textContent =
+          order.color === "color" ? "Colour" : "Black & White";
+
+        document.querySelector("#resultSides").textContent =
+          order.sides === "double" ? "Both Side" : "Single Side";
+
+        document.querySelector("#resultCopies").textContent = order.copies;
+
+        const statuses = {
+          Pending: "पेंडिंग — ऑर्डर प्राप्त हुआ",
+          Printing: "प्रिंटिंग — प्रिंट हो रहा है",
+          Completed: "Completed — ऑर्डर तैयार है"
+        };
+
+        document.querySelector("#resultStatus").textContent =
+          statuses[order.status] || order.status;
+
+        result.hidden = false;
+
+      } catch (err) {
+        msg.className = "error";
+        msg.textContent = err.message;
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "Track Order";
+      }
     });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "ऑर्डर नहीं मिला");
-    }
-
-    const order = data.order;
-
-    document.querySelector("#resultId").textContent = order.id;
-    document.querySelector("#resultCustomer").textContent = order.customer;
-    document.querySelector("#resultDate").textContent =
-      new Date(order.createdAt).toLocaleString("hi-IN");
-    document.querySelector("#resultColor").textContent =
-      order.color === "color" ? "Colour" : "Black & White";
-    document.querySelector("#resultSides").textContent =
-      order.sides === "double" ? "Both Side" : "Single Side";
-    document.querySelector("#resultCopies").textContent = order.copies;
-
-    const statuses = {
-      Pending: "पेंडिंग — ऑर्डर प्राप्त हुआ",
-      Printing: "प्रिंटिंग — प्रिंट हो रहा है",
-      Completed: "Completed — ऑर्डर तैयार है"
-    };
-
-    document.querySelector("#resultStatus").textContent =
-      statuses[order.status] || order.status;
-
-    result.hidden = false;
-
-  } catch (err) {
-    msg.className = "error";
-    msg.textContent = err.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "Track Order";
   }
+
 });
