@@ -67,6 +67,18 @@ async function uploadPdfToSupabase(file, storagePath) {
   });
 }
 
+// Supabase Storage से PDF Delete करना
+async function deletePdfFromSupabase(storagePath) {
+  if (!storagePath) return;
+
+  const endpoint =
+    `/storage/v1/object/${BUCKET}/${encodeStoragePath(storagePath)}`;
+
+  await supabaseRequest(endpoint, {
+    method: "DELETE"
+  });
+}
+
 async function createSignedPdfUrl(storagePath) {
   const endpoint =
     `/storage/v1/object/sign/${BUCKET}/${encodeStoragePath(storagePath)}`;
@@ -94,20 +106,10 @@ function calculatePrice(pages, color, sides, copies) {
 
   if (sides === "double") {
     quantity = Math.ceil(pages / 2) * copies;
-
-    if (color === "color") {
-      rate = 30;
-    } else {
-      rate = 15;
-    }
+    rate = color === "color" ? 30 : 15;
   } else {
     quantity = pages * copies;
-
-    if (color === "color") {
-      rate = 20;
-    } else {
-      rate = 10;
-    }
+    rate = color === "color" ? 20 : 10;
   }
 
   return {
@@ -291,6 +293,8 @@ function admin(req, res, next) {
 
 // नया PDF ऑर्डर
 app.post("/api/orders", upload.single("pdf"), async (req, res) => {
+  let uploadedPath = null;
+
   try {
     if (!req.file) {
       return res.status(400).json({ error: "PDF चुनें" });
@@ -332,6 +336,7 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
       `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.pdf`;
 
     await uploadPdfToSupabase(req.file, storagePath);
+    uploadedPath = storagePath;
 
     const order = {
       id,
@@ -350,6 +355,7 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
     };
 
     await saveOrder(order);
+    uploadedPath = null;
 
     res.json({
       ok: true,
@@ -359,6 +365,15 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
     });
 
   } catch (error) {
+    // DB में सेव नहीं हुआ तो अपलोड हुई PDF हटाने की कोशिश
+    if (uploadedPath) {
+      try {
+        await deletePdfFromSupabase(uploadedPath);
+      } catch (cleanupError) {
+        console.error("PDF cleanup error:", cleanupError.message);
+      }
+    }
+
     console.error("Order upload error:", error.message);
     res.status(500).json({
       error: "PDF upload नहीं हो पाया। कृपया दोबारा कोशिश करें।"
@@ -417,6 +432,56 @@ app.patch("/api/orders/:id", admin, async (req, res) => {
   } catch (error) {
     console.error("Status update error:", error.message);
     res.status(500).json({ error: "Status update नहीं हुआ" });
+  }
+});
+
+// Admin ऑर्डर और उसकी PDF Delete करे
+app.delete("/api/orders/:id", admin, async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    // पहले ऑर्डर की जानकारी लें
+    const findResponse = await supabaseRequest(
+      `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=id,file`
+    );
+
+    const rows = await findResponse.json();
+
+    if (!rows.length) {
+      return res.status(404).json({
+        error: "यह ऑर्डर नहीं मिला।"
+      });
+    }
+
+    const storagePath = rows[0].file;
+
+    // पहले PDF हटाएं
+    if (storagePath) {
+      await deletePdfFromSupabase(storagePath);
+    }
+
+    // फिर Database से ऑर्डर हटाएं
+    await supabaseRequest(
+      `/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        headers: {
+          Prefer: "return=minimal"
+        }
+      }
+    );
+
+    res.json({
+      ok: true,
+      message: "ऑर्डर और PDF दोनों Delete हो गए।"
+    });
+
+  } catch (error) {
+    console.error("Delete order error:", error.message);
+
+    res.status(500).json({
+      error: "ऑर्डर Delete नहीं हुआ। दोबारा कोशिश करें।"
+    });
   }
 });
 
