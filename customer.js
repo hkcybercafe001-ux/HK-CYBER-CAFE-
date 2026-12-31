@@ -19,19 +19,15 @@ form.addEventListener("submit", async e => {
 
     const data = await response.json();
 
-    if (!response.ok) {
-      throw new Error(data.error || "अपलोड नहीं हुआ");
-    }
+    if (!response.ok) throw new Error(data.error || "अपलोड नहीं हुआ");
 
     msg.className = "success";
     msg.textContent = `ऑर्डर भेज दिया गया! आपका Order ID: ${data.id}`;
-
     form.reset();
 
   } catch (err) {
     msg.className = "error";
     msg.textContent = err.message;
-
   } finally {
     button.disabled = false;
     button.textContent = "PDF भेजें";
@@ -39,7 +35,7 @@ form.addEventListener("submit", async e => {
 });
 
 
-// CUSTOMER ORDER TRACKING
+// ORDER TRACKING
 
 const trackForm = document.querySelector("#trackForm");
 
@@ -52,12 +48,13 @@ trackForm.addEventListener("submit", async e => {
 
   button.disabled = true;
   button.textContent = "चेक हो रहा है…";
+  msg.className = "";
   msg.textContent = "";
   result.hidden = true;
 
   try {
-    const id = trackForm.elements.id.value.trim().toUpperCase();
-    const phone = trackForm.elements.phone.value.trim();
+    const id = trackForm.querySelector('[name="id"]').value.trim().toUpperCase();
+    const phone = trackForm.querySelector('[name="phone"]').value.trim();
 
     const response = await fetch("/api/orders/track", {
       method: "POST",
@@ -77,34 +74,28 @@ trackForm.addEventListener("submit", async e => {
 
     document.querySelector("#resultId").textContent = order.id;
     document.querySelector("#resultCustomer").textContent = order.customer;
-
     document.querySelector("#resultDate").textContent =
       new Date(order.createdAt).toLocaleString("hi-IN");
-
     document.querySelector("#resultColor").textContent =
       order.color === "color" ? "Colour" : "Black & White";
-
     document.querySelector("#resultSides").textContent =
       order.sides === "double" ? "Both Side" : "Single Side";
-
     document.querySelector("#resultCopies").textContent = order.copies;
 
-    const statusNames = {
+    const statuses = {
       Pending: "पेंडिंग — ऑर्डर प्राप्त हुआ",
       Printing: "प्रिंटिंग — प्रिंट हो रहा है",
       Completed: "Completed — ऑर्डर तैयार है"
     };
 
     document.querySelector("#resultStatus").textContent =
-      statusNames[order.status] || order.status;
+      statuses[order.status] || order.status;
 
     result.hidden = false;
-    msg.textContent = "";
 
   } catch (err) {
     msg.className = "error";
     msg.textContent = err.message;
-
   } finally {
     button.disabled = false;
     button.textContent = "Track Order";
