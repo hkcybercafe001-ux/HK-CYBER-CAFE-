@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ORDER TRACKING
+  // MOBILE NUMBER TRACKING
   const trackForm = document.querySelector("#trackForm");
 
   if (trackForm) {
@@ -61,15 +61,21 @@ document.addEventListener("DOMContentLoaded", () => {
       result.hidden = true;
 
       try {
-        const id = trackForm.elements.id.value.trim().toUpperCase();
-        const phone = trackForm.elements.phone.value.trim();
+        const phoneInput =
+          trackForm.querySelector('input[name="phone"]');
+
+        if (!phoneInput) {
+          throw new Error("मोबाइल नंबर का बॉक्स नहीं मिला");
+        }
+
+        const phone = phoneInput.value.trim();
 
         const response = await fetch("/api/orders/track", {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ id, phone })
+          body: JSON.stringify({ phone })
         });
 
         const data = await response.json();
@@ -82,12 +88,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         document.querySelector("#resultId").textContent = order.id;
         document.querySelector("#resultCustomer").textContent = order.customer;
+
         document.querySelector("#resultDate").textContent =
           new Date(order.createdAt).toLocaleString("hi-IN");
+
         document.querySelector("#resultColor").textContent =
           order.color === "color" ? "Colour" : "Black & White";
+
         document.querySelector("#resultSides").textContent =
           order.sides === "double" ? "Both Side" : "Single Side";
+
         document.querySelector("#resultCopies").textContent = order.copies;
 
         const statuses = {
