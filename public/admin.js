@@ -42,9 +42,9 @@ async function load() {
             ? `<a href="${esc(o.fileUrl)}" target="_blank" rel="noopener">${esc(o.originalFile)}</a>`
             : `<p>PDF link उपलब्ध नहीं है</p>`}
           <div class="actions">
-            <button class="secondary" onclick="status('${esc(o.id)}','Printing')">Printing</button>
-            <button onclick="status('${esc(o.id)}','Completed')">Completed</button>
-            <button class="light" onclick="status('${esc(o.id)}','Pending')">Pending</button>
+            <button class="secondary" onclick="updateOrderStatus('${esc(o.id)}','Printing')">Printing</button>
+            <button onclick="updateOrderStatus('${esc(o.id)}','Completed')">Completed</button>
+            <button class="light" onclick="updateOrderStatus('${esc(o.id)}','Pending')">Pending</button>
           </div>
         </article>
       `).join("")
@@ -55,18 +55,26 @@ async function load() {
   }
 }
 
-window.status = async (id, status) => {
-  const r = await fetch(`/api/orders/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      "x-admin-pin": pin
-    },
-    body: JSON.stringify({ status })
-  });
+window.updateOrderStatus = async (id, newStatus) => {
+  try {
+    const r = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-pin": pin
+      },
+      body: JSON.stringify({ status: newStatus })
+    });
 
-  if (!r.ok) alert("Status update नहीं हुआ");
-  else load();
+    if (!r.ok) {
+      const data = await r.json();
+      throw new Error(data.error || "Status update नहीं हुआ");
+    }
+
+    await load();
+  } catch (e) {
+    alert(e.message);
+  }
 };
 
 function esc(s) {
