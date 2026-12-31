@@ -23,7 +23,10 @@
 <section class="panel">
   <span class="eyebrow">CUSTOMER UPLOAD</span>
   <h2>अपना PDF प्रिंट के लिए भेजें</h2>
-  <p class="muted">PDF अपलोड करें और प्रिंट की जानकारी भरें। भुगतान दुकान पर या ऑनलाइन तय किया जा सकता है।</p>
+  <p class="muted">
+    PDF अपलोड करें और प्रिंट की जानकारी भरें।
+    भुगतान दुकान पर या ऑनलाइन तय किया जा सकता है।
+  </p>
 
   <form id="orderForm">
 
@@ -32,12 +35,36 @@
     </label>
 
     <label>मोबाइल नंबर
-      <input name="phone" required inputmode="tel" placeholder="10 अंकों का मोबाइल नंबर">
+      <input
+        name="phone"
+        type="tel"
+        required
+        inputmode="tel"
+        placeholder="10 अंकों का मोबाइल नंबर">
     </label>
 
     <label>PDF फाइल
-      <input name="pdf" type="file" accept="application/pdf,.pdf" required>
+      <input
+        name="pdf"
+        type="file"
+        accept="application/pdf,.pdf"
+        required>
     </label>
+
+    <!-- PRICE CALCULATOR -->
+    <div id="priceBox"
+      style="padding:15px;margin:15px 0;background:#f0f7ff;border:1px solid #b8d8ff;border-radius:10px;">
+
+      <h3>प्रिंट का बिल</h3>
+      <p id="pdfPageInfo">PDF चुनें</p>
+      <p id="priceInfo">कुल कीमत: ₹0</p>
+
+      <small>
+        B&W Single ₹10 | Colour Single ₹20<br>
+        B&W Double ₹15 | Colour Double ₹30
+      </small>
+
+    </div>
 
     <div class="grid">
 
@@ -56,7 +83,12 @@
       </label>
 
       <label>कॉपी
-        <input name="copies" type="number" min="1" max="100" value="1">
+        <input
+          name="copies"
+          type="number"
+          min="1"
+          max="100"
+          value="1">
       </label>
 
       <label>पेमेंट
@@ -76,9 +108,14 @@
 
 <!-- ORDER TRACKING -->
 <section class="panel">
+
   <span class="eyebrow">ORDER TRACKING</span>
+
   <h2>अपने ऑर्डर का स्टेटस देखें</h2>
-  <p class="muted">वही मोबाइल नंबर डालें जिससे PDF भेजा था।</p>
+
+  <p class="muted">
+    वही मोबाइल नंबर डालें जिससे PDF भेजा था।
+  </p>
 
   <form id="trackForm">
 
@@ -92,51 +129,86 @@
         placeholder="रजिस्टर्ड मोबाइल नंबर">
     </label>
 
-    <button type="submit" id="trackButton">Track Order</button>
+    <button type="submit" id="trackButton">
+      Track Order
+    </button>
+
     <p id="trackMessage" role="status"></p>
 
   </form>
 
   <div id="trackResult" hidden>
+
     <h3>आपके ऑर्डर की जानकारी</h3>
 
-    <p><strong>Order ID:</strong>
+    <p>
+      <strong>Order ID:</strong>
       <span id="resultId"></span>
     </p>
 
-    <p><strong>नाम:</strong>
+    <p>
+      <strong>नाम:</strong>
       <span id="resultCustomer"></span>
     </p>
 
-    <p><strong>ऑर्डर तारीख:</strong>
+    <p>
+      <strong>ऑर्डर तारीख:</strong>
       <span id="resultDate"></span>
     </p>
 
-    <p><strong>प्रिंट रंग:</strong>
+    <p>
+      <strong>प्रिंट रंग:</strong>
       <span id="resultColor"></span>
     </p>
 
-    <p><strong>प्रिंट साइड:</strong>
+    <p>
+      <strong>प्रिंट साइड:</strong>
       <span id="resultSides"></span>
     </p>
 
-    <p><strong>कॉपी:</strong>
+    <p>
+      <strong>कॉपी:</strong>
       <span id="resultCopies"></span>
     </p>
 
-    <p><strong>स्टेटस:</strong>
+    <p>
+      <strong>PDF पेज:</strong>
+      <span id="resultPages"></span>
+    </p>
+
+    <p>
+      <strong>कुल कीमत:</strong>
+      <span id="resultTotalPrice"></span>
+    </p>
+
+    <p>
+      <strong>स्टेटस:</strong>
       <strong id="resultStatus"></strong>
     </p>
 
   </div>
+
 </section>
 
 <footer>
-  आपकी फाइल केवल प्रिंट ऑर्डर के लिए अपलोड होती है। संवेदनशील दस्तावेज़ भेजने से बचें।
+  आपकी फाइल केवल प्रिंट ऑर्डर के लिए अपलोड होती है।
+  संवेदनशील दस्तावेज़ भेजने से बचें।
 </footer>
 
 </main>
 
-<script src="customer.js?v=7"></script>
+<!-- PDF PAGE COUNT LIBRARY -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<script>
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+</script>
+
+<!-- CUSTOMER JAVASCRIPT -->
+<script src="customer.js?v=8"></script>
+
 </body>
 </html>
