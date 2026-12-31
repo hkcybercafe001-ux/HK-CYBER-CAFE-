@@ -53,22 +53,21 @@ async function supabaseRequest(endpoint, options = {}) {
   return response;
 }
 
-async function uploadPdfToSupabase(file, storagePath) {
+async function uploadFileToSupabase(file, storagePath) {
   const endpoint =
     `/storage/v1/object/${BUCKET}/${encodeStoragePath(storagePath)}`;
 
   await supabaseRequest(endpoint, {
     method: "POST",
     headers: {
-      "Content-Type": "application/pdf",
+      "Content-Type": file.mimetype,
       "x-upsert": "false"
     },
     body: file.buffer
   });
 }
 
-// Supabase Storage से PDF Delete करना
-async function deletePdfFromSupabase(storagePath) {
+async function deleteFileFromSupabase(storagePath) {
   if (!storagePath) return;
 
   const endpoint =
@@ -79,7 +78,7 @@ async function deletePdfFromSupabase(storagePath) {
   });
 }
 
-async function createSignedPdfUrl(storagePath) {
+async function createSignedFileUrl(storagePath) {
   const endpoint =
     `/storage/v1/object/sign/${BUCKET}/${encodeStoragePath(storagePath)}`;
 
@@ -92,14 +91,13 @@ async function createSignedPdfUrl(storagePath) {
   const result = await response.json();
   const signedPath = result.signedURL || result.signedUrl;
 
-  if (!signedPath) throw new Error("Signed PDF link missing");
+  if (!signedPath) throw new Error("Signed file link missing");
 
   return signedPath.startsWith("http")
     ? signedPath
     : `${SUPABASE_URL}/storage/v1${signedPath.startsWith("/") ? "" : "/"}${signedPath}`;
 }
 
-// कीमत की गणना
 function calculatePrice(pages, color, sides, copies) {
   let rate = 0;
   let quantity = 0;
@@ -138,12 +136,16 @@ function toDatabase(order) {
 }
 
 function fromDatabase(order) {
+  const originalFile = order.original_file || "";
+  const extension = path.extname(originalFile).toLowerCase();
+
   return {
     id: order.id,
     customer: order.customer,
     phone: order.phone,
     file: order.file,
-    originalFile: order.original_file,
+    originalFile,
+    fileType: extension === ".pdf" ? "pdf" : "image",
     color: order.color,
     sides: order.sides,
     copies: order.copies,
@@ -272,15 +274,31 @@ async function migrateOldOrders() {
   console.log("Old orders migration completed");
 }
 
+// PDF, JPG, JPEG और PNG Upload
+const allowedTypes = {
+  "application/pdf": ".pdf",
+  "image/jpeg": ".jpg",
+  "image/png": ".png"
+};
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024 },
   fileFilter: (_, file, cb) => {
-    const ok =
-      file.mimetype === "application/pdf" ||
-      file.originalname.toLowerCase().endsWith(".pdf");
+    const extension = path.extname(file.originalname).toLowerCase();
+    const expectedExtension = allowedTypes[file.mimetype];
 
-    cb(ok ? null : new Error("Only PDF files are allowed"), ok);
+    const valid =
+      expectedExtension &&
+      (
+        extension === expectedExtension ||
+        (file.mimetype === "image/jpeg" && extension === ".jpeg")
+      );
+
+    cb(
+      valid ? null : new Error("Only PDF, JPG, JPEG and PNG files are allowed"),
+      Boolean(valid)
+    );
   }
 });
 
@@ -291,13 +309,15 @@ function admin(req, res, next) {
   next();
 }
 
-// नया PDF ऑर्डर
+// नया PDF या Photo ऑर्डर
 app.post("/api/orders", upload.single("pdf"), async (req, res) => {
   let uploadedPath = null;
 
   try {
     if (!req.file) {
-      return res.status(400).json({ error: "PDF चुनें" });
+      return res.status(400).json({
+        error: "PDF या फोटो चुनें"
+      });
     }
 
     const { customer, phone, color, sides, copies, payment, pages } = req.body;
@@ -311,7 +331,11 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
     const selectedColor = color === "color" ? "color" : "bw";
     const selectedSides = sides === "double" ? "double" : "single";
     const selectedCopies = Math.max(1, Math.min(100, Number(copies) || 1));
-    const pageCount = Number(pages);
+
+    const isPdf = req.file.mimetype === "application/pdf";
+
+    // PDF में उसके वास्तविक पेज, फोटो में 1 पेज
+    const pageCount = isPdf ? Number(pages) : 1;
 
     if (
       !Number.isInteger(pageCount) ||
@@ -332,10 +356,12 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
 
     const id = crypto.randomBytes(4).toString("hex").toUpperCase();
 
-    const storagePath =
-      `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.pdf`;
+    const extension = allowedTypes[req.file.mimetype];
 
-    await uploadPdfToSupabase(req.file, storagePath);
+    const storagePath =
+      `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${extension}`;
+
+    await uploadFileToSupabase(req.file, storagePath);
     uploadedPath = storagePath;
 
     const order = {
@@ -361,22 +387,22 @@ app.post("/api/orders", upload.single("pdf"), async (req, res) => {
       ok: true,
       id,
       pages: pageCount,
-      totalPrice: price.totalPrice
+      totalPrice: price.totalPrice,
+      fileType: isPdf ? "pdf" : "image"
     });
 
   } catch (error) {
-    // DB में सेव नहीं हुआ तो अपलोड हुई PDF हटाने की कोशिश
     if (uploadedPath) {
       try {
-        await deletePdfFromSupabase(uploadedPath);
+        await deleteFileFromSupabase(uploadedPath);
       } catch (cleanupError) {
-        console.error("PDF cleanup error:", cleanupError.message);
+        console.error("File cleanup error:", cleanupError.message);
       }
     }
 
     console.error("Order upload error:", error.message);
     res.status(500).json({
-      error: "PDF upload नहीं हो पाया। कृपया दोबारा कोशिश करें।"
+      error: "फाइल अपलोड नहीं हो पाई। कृपया दोबारा कोशिश करें।"
     });
   }
 });
@@ -393,7 +419,7 @@ app.get("/api/orders", admin, async (_, res) => {
         return {
           ...order,
           fileUrl: order.file
-            ? await createSignedPdfUrl(order.file)
+            ? await createSignedFileUrl(order.file)
             : null
         };
       })
@@ -404,7 +430,7 @@ app.get("/api/orders", admin, async (_, res) => {
   } catch (error) {
     console.error("Orders read error:", error.message);
     res.status(500).json({
-      error: "ऑर्डर या PDF लिंक लोड नहीं हो पाए।"
+      error: "ऑर्डर या फाइल लिंक लोड नहीं हो पाए।"
     });
   }
 });
@@ -435,12 +461,11 @@ app.patch("/api/orders/:id", admin, async (req, res) => {
   }
 });
 
-// Admin ऑर्डर और उसकी PDF Delete करे
+// Admin ऑर्डर और उसकी PDF/Photo Delete करे
 app.delete("/api/orders/:id", admin, async (req, res) => {
   try {
     const id = req.params.id;
 
-    // पहले ऑर्डर की जानकारी लें
     const findResponse = await supabaseRequest(
       `/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=id,file`
     );
@@ -455,12 +480,10 @@ app.delete("/api/orders/:id", admin, async (req, res) => {
 
     const storagePath = rows[0].file;
 
-    // पहले PDF हटाएं
     if (storagePath) {
-      await deletePdfFromSupabase(storagePath);
+      await deleteFileFromSupabase(storagePath);
     }
 
-    // फिर Database से ऑर्डर हटाएं
     await supabaseRequest(
       `/rest/v1/orders?id=eq.${encodeURIComponent(id)}`,
       {
@@ -473,7 +496,7 @@ app.delete("/api/orders/:id", admin, async (req, res) => {
 
     res.json({
       ok: true,
-      message: "ऑर्डर और PDF दोनों Delete हो गए।"
+      message: "ऑर्डर और फाइल दोनों Delete हो गए।"
     });
 
   } catch (error) {
