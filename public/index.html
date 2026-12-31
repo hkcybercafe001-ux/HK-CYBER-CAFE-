@@ -78,16 +78,18 @@
 <section class="panel">
   <span class="eyebrow">ORDER TRACKING</span>
   <h2>अपने ऑर्डर का स्टेटस देखें</h2>
-  <p class="muted">अपना Order ID और वही मोबाइल नंबर डालें जिससे PDF भेजा था।</p>
+  <p class="muted">वही मोबाइल नंबर डालें जिससे PDF भेजा था।</p>
 
   <form id="trackForm">
 
-    <label>Order ID
-      <input name="id" required placeholder="अपना Order ID डालें">
-    </label>
-
     <label>मोबाइल नंबर
-      <input name="phone" required inputmode="tel" placeholder="रजिस्टर्ड मोबाइल नंबर">
+      <input
+        name="phone"
+        type="tel"
+        required
+        inputmode="numeric"
+        maxlength="15"
+        placeholder="रजिस्टर्ड मोबाइल नंबर">
     </label>
 
     <button type="submit" id="trackButton">Track Order</button>
@@ -135,6 +137,6 @@
 
 </main>
 
-<script src="customer.js?v=6"></script>
+<script src="customer.js?v=7"></script>
 </body>
 </html>
