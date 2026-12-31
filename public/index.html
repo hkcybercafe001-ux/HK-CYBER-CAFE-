@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HK Cyber Cafe — PDF Upload</title>
+<title>HK Cyber Cafe — PDF & Photo Upload</title>
 
 <link rel="stylesheet" href="style.css">
 
@@ -22,21 +22,19 @@
 <body>
 <main class="wrap">
 
-<!-- HK CYBER CAFE BANNER -->
 <img
   src="hk-cyber-cafe-banner.webp"
   alt="HK Cyber Cafe Banner"
   class="site-banner"
 >
 
-<!-- PDF UPLOAD -->
 <section class="panel">
   <span class="eyebrow">CUSTOMER UPLOAD</span>
 
-  <h2>अपना PDF प्रिंट के लिए भेजें</h2>
+  <h2>अपना PDF या फोटो प्रिंट के लिए भेजें</h2>
 
   <p class="muted">
-    PDF अपलोड करें और प्रिंट की जानकारी भरें।
+    PDF, JPG, JPEG या PNG फोटो अपलोड करें।
     भुगतान दुकान पर या ऑनलाइन तय किया जा सकता है।
   </p>
 
@@ -51,16 +49,21 @@
       placeholder="10 अंकों का मोबाइल नंबर">
     </label>
 
-    <label>PDF फाइल
-      <input name="pdf" type="file"
-      accept="application/pdf,.pdf" required>
+    <label>PDF या फोटो चुनें
+      <input name="pdf" id="fileInput" type="file"
+      accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png"
+      required>
     </label>
+
+    <p class="muted" id="fileInfo">
+      PDF या JPG/PNG फोटो चुन सकते हैं। अधिकतम 20 MB।
+    </p>
 
     <div id="priceBox"
       style="padding:15px;margin:15px 0;background:#f0f7ff;border:1px solid #b8d8ff;border-radius:10px;">
 
       <h3>प्रिंट का बिल</h3>
-      <p id="pdfPageInfo">PDF चुनें</p>
+      <p id="pdfPageInfo">PDF या फोटो चुनें</p>
       <p id="priceInfo">कुल कीमत: ₹0</p>
 
       <small>
@@ -99,13 +102,12 @@
 
     </div>
 
-    <button type="submit" id="submit">PDF भेजें</button>
+    <button type="submit" id="submit">फाइल भेजें</button>
     <p id="message" role="status"></p>
 
   </form>
 </section>
 
-<!-- ORDER TRACKING -->
 <section class="panel">
 
   <span class="eyebrow">ORDER TRACKING</span>
@@ -113,7 +115,7 @@
   <h2>अपने ऑर्डर का स्टेटस देखें</h2>
 
   <p class="muted">
-    वही मोबाइल नंबर डालें जिससे PDF भेजा था।
+    वही मोबाइल नंबर डालें जिससे ऑर्डर भेजा था।
   </p>
 
   <form id="trackForm">
@@ -142,7 +144,7 @@
     <p><strong>प्रिंट रंग:</strong> <span id="resultColor"></span></p>
     <p><strong>प्रिंट साइड:</strong> <span id="resultSides"></span></p>
     <p><strong>कॉपी:</strong> <span id="resultCopies"></span></p>
-    <p><strong>PDF पेज:</strong> <span id="resultPages"></span></p>
+    <p><strong>पेज / फोटो:</strong> <span id="resultPages"></span></p>
     <p><strong>कुल कीमत:</strong> <span id="resultTotalPrice"></span></p>
 
     <p>
@@ -170,7 +172,7 @@ if (window.pdfjsLib) {
 }
 </script>
 
-<script src="customer.js?v=8"></script>
+<script src="customer.js?v=9"></script>
 
 </body>
 </html>
