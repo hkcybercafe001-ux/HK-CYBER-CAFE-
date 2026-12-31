@@ -6,18 +6,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HK Cyber Cafe — PDF Upload</title>
 <link rel="stylesheet" href="style.css">
+<style>
+.site-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  margin-bottom: 20px;
+}
+</style>
 </head>
 
 <body>
 <main class="wrap">
 
-<header>
-  <div class="logo">P</div>
-  <div>
-    <h1>HK Cyber Cafe</h1>
-    <p>PDF भेजें, प्रिंट दुकान से लें</p>
-  </div>
-</header>
+<!-- HK CYBER CAFE BANNER -->
+<img
+  src="banner.webp"
+  alt="HK Cyber Cafe Banner"
+  class="site-banner"
+>
 
 <!-- PDF UPLOAD -->
 <section class="panel">
@@ -35,23 +43,15 @@
     </label>
 
     <label>मोबाइल नंबर
-      <input
-        name="phone"
-        type="tel"
-        required
-        inputmode="tel"
-        placeholder="10 अंकों का मोबाइल नंबर">
+      <input name="phone" type="tel" required inputmode="tel"
+      placeholder="10 अंकों का मोबाइल नंबर">
     </label>
 
     <label>PDF फाइल
-      <input
-        name="pdf"
-        type="file"
-        accept="application/pdf,.pdf"
-        required>
+      <input name="pdf" type="file"
+      accept="application/pdf,.pdf" required>
     </label>
 
-    <!-- PRICE CALCULATOR -->
     <div id="priceBox"
       style="padding:15px;margin:15px 0;background:#f0f7ff;border:1px solid #b8d8ff;border-radius:10px;">
 
@@ -63,7 +63,6 @@
         B&W Single ₹10 | Colour Single ₹20<br>
         B&W Double ₹15 | Colour Double ₹30
       </small>
-
     </div>
 
     <div class="grid">
@@ -83,12 +82,8 @@
       </label>
 
       <label>कॉपी
-        <input
-          name="copies"
-          type="number"
-          min="1"
-          max="100"
-          value="1">
+        <input name="copies" type="number"
+        min="1" max="100" value="1">
       </label>
 
       <label>पेमेंट
@@ -120,13 +115,9 @@
   <form id="trackForm">
 
     <label>मोबाइल नंबर
-      <input
-        name="phone"
-        type="tel"
-        required
-        inputmode="numeric"
-        maxlength="15"
-        placeholder="रजिस्टर्ड मोबाइल नंबर">
+      <input name="phone" type="tel" required
+      inputmode="numeric" maxlength="15"
+      placeholder="रजिस्टर्ड मोबाइल नंबर">
     </label>
 
     <button type="submit" id="trackButton">
@@ -141,46 +132,14 @@
 
     <h3>आपके ऑर्डर की जानकारी</h3>
 
-    <p>
-      <strong>Order ID:</strong>
-      <span id="resultId"></span>
-    </p>
-
-    <p>
-      <strong>नाम:</strong>
-      <span id="resultCustomer"></span>
-    </p>
-
-    <p>
-      <strong>ऑर्डर तारीख:</strong>
-      <span id="resultDate"></span>
-    </p>
-
-    <p>
-      <strong>प्रिंट रंग:</strong>
-      <span id="resultColor"></span>
-    </p>
-
-    <p>
-      <strong>प्रिंट साइड:</strong>
-      <span id="resultSides"></span>
-    </p>
-
-    <p>
-      <strong>कॉपी:</strong>
-      <span id="resultCopies"></span>
-    </p>
-
-    <p>
-      <strong>PDF पेज:</strong>
-      <span id="resultPages"></span>
-    </p>
-
-    <p>
-      <strong>कुल कीमत:</strong>
-      <span id="resultTotalPrice"></span>
-    </p>
-
+    <p><strong>Order ID:</strong> <span id="resultId"></span></p>
+    <p><strong>नाम:</strong> <span id="resultCustomer"></span></p>
+    <p><strong>ऑर्डर तारीख:</strong> <span id="resultDate"></span></p>
+    <p><strong>प्रिंट रंग:</strong> <span id="resultColor"></span></p>
+    <p><strong>प्रिंट साइड:</strong> <span id="resultSides"></span></p>
+    <p><strong>कॉपी:</strong> <span id="resultCopies"></span></p>
+    <p><strong>PDF पेज:</strong> <span id="resultPages"></span></p>
+    <p><strong>कुल कीमत:</strong> <span id="resultTotalPrice"></span></p>
     <p>
       <strong>स्टेटस:</strong>
       <strong id="resultStatus"></strong>
@@ -197,17 +156,15 @@
 
 </main>
 
-<!-- PDF PAGE COUNT LIBRARY -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <script>
-  if (window.pdfjsLib) {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  }
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
 </script>
 
-<!-- CUSTOMER JAVASCRIPT -->
 <script src="customer.js?v=8"></script>
 
 </body>
