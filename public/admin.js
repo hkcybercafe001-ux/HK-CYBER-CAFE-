@@ -1,5 +1,6 @@
 
 let pin = "";
+let ordersCache = [];
 const $ = s => document.querySelector(s);
 
 $("#loginBtn").onclick = async () => {
@@ -18,6 +19,8 @@ async function load() {
 
     const data = await r.json();
     if (!r.ok) throw new Error(data.error);
+
+    ordersCache = data;
 
     $("#login").hidden = true;
     $("#dashboard").hidden = false;
@@ -45,6 +48,7 @@ async function load() {
             <button class="secondary" onclick="updateOrderStatus('${esc(o.id)}','Printing')">Printing</button>
             <button onclick="updateOrderStatus('${esc(o.id)}','Completed')">Completed</button>
             <button class="light" onclick="updateOrderStatus('${esc(o.id)}','Pending')">Pending</button>
+            <button class="secondary" onclick="sendWhatsApp('${esc(o.id)}')">WhatsApp</button>
           </div>
         </article>
       `).join("")
@@ -75,6 +79,37 @@ window.updateOrderStatus = async (id, newStatus) => {
   } catch (e) {
     alert(e.message);
   }
+};
+
+window.sendWhatsApp = (id) => {
+  const order = ordersCache.find(o => String(o.id) === String(id));
+  if (!order) {
+    alert("Order नहीं मिला। Refresh करें।");
+    return;
+  }
+
+  let phone = String(order.phone || "").replace(/\D/g, "");
+
+  if (phone.startsWith("0")) phone = phone.slice(1);
+  if (phone.length === 10) phone = "91" + phone;
+
+  if (phone.length !== 12 || !phone.startsWith("91")) {
+    alert("ग्राहक का सही 10 अंकों का भारतीय मोबाइल नंबर उपलब्ध नहीं है।");
+    return;
+  }
+
+  const message =
+    `नमस्ते ${order.customer},\n\n` +
+    `HK CYBER CAFE में आपका ऑर्डर प्राप्त हुआ है।\n` +
+    `Order ID: ${order.id}\n` +
+    `Status: ${order.status}\n` +
+    `Print: ${order.color === "color" ? "Colour" : "B&W"}\n` +
+    `Sides: ${order.sides === "double" ? "Both Side" : "Single Side"}\n` +
+    `Copies: ${order.copies}\n\n` +
+    `धन्यवाद!\nHK CYBER CAFE`;
+
+  const url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+  window.open(url, "_blank");
 };
 
 function esc(s) {
