@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // ORDER TRACKING
+  // TRACK ORDER USING MOBILE NUMBER ONLY
   const trackForm = document.querySelector("#trackForm");
 
   if (trackForm) {
@@ -57,20 +57,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
       button.disabled = true;
       button.textContent = "चेक हो रहा है…";
-      msg.className = "";
       msg.textContent = "";
       result.hidden = true;
 
       try {
-        const id = trackForm.querySelector('[name="id"]').value.trim().toUpperCase();
-        const phone = trackForm.querySelector('[name="phone"]').value.trim();
+        const phone = trackForm.elements.phone.value.trim();
 
         const response = await fetch("/api/orders/track", {
           method: "POST",
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ id, phone })
+          body: JSON.stringify({ phone })
         });
 
         const data = await response.json();
