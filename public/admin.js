@@ -107,6 +107,12 @@ async function load() {
               WhatsApp
             </button>
 
+            <button
+              class="delete-btn"
+              onclick="deleteOrder('${esc(o.id)}')">
+              Delete
+            </button>
+
           </div>
 
         </article>
@@ -139,6 +145,54 @@ window.updateOrderStatus = async (id, newStatus) => {
       const data = await r.json();
       throw new Error(data.error || "Status update नहीं हुआ");
     }
+
+    await load();
+
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+// DELETE ORDER + PDF
+window.deleteOrder = async (id) => {
+
+  const order = ordersCache.find(
+    o => String(o.id) === String(id)
+  );
+
+  if (!order) {
+    alert("Order नहीं मिला। Refresh करें।");
+    return;
+  }
+
+  const confirmDelete = confirm(
+    `क्या आप यह ऑर्डर हमेशा के लिए Delete करना चाहते हैं?\n\n` +
+    `Customer: ${order.customer}\n` +
+    `Order ID: ${order.id}\n\n` +
+    `इसकी PDF फाइल भी Supabase से Delete हो जाएगी।\n` +
+    `यह वापस नहीं आएगा।`
+  );
+
+  if (!confirmDelete) return;
+
+  try {
+    const r = await fetch(
+      `/api/orders/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        headers: {
+          "x-admin-pin": pin
+        }
+      }
+    );
+
+    const data = await r.json();
+
+    if (!r.ok) {
+      throw new Error(data.error || "Delete नहीं हुआ");
+    }
+
+    alert("ऑर्डर और PDF दोनों Delete हो गए।");
 
     await load();
 
