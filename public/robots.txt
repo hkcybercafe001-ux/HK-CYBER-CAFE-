@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+
+Sitemap: https://hk-cyber-cafe.onrender.com/sitemap.xml
