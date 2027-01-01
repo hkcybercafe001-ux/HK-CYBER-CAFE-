@@ -21,6 +21,14 @@ fs.mkdirSync(DATA, { recursive: true });
 if (!fs.existsSync(DB)) fs.writeFileSync(DB, "[]");
 
 app.use(express.json());
+
+// Google Search Console के लिए robots.txt का स्पष्ट route
+app.get("/robots.txt", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.type("text/plain");
+  res.sendFile(path.join(__dirname, "public", "robots.txt"));
+});
+
 app.use(express.static(path.join(__dirname, "public")));
 
 function apiHeaders(extra = {}) {
